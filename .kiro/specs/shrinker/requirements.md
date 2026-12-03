@@ -50,8 +50,8 @@ AND SHALL NOT swallow or hide the error.
 
 ### Requirement 9: Empty Input Handling
 WHEN the input array is empty
-THE SYSTEM SHALL return `{ reproduced: false, actions: [], oracleCalls: 1, exhausted: false }`
-AFTER calling the oracle once with the empty array.
+THE SYSTEM SHALL call the oracle once with the empty array
+AND return `{ reproduced: <that oracle result>, actions: [], oracleCalls: 1, exhausted: false }`
 
 ### Requirement 10: TypeScript Interface
 THE SYSTEM SHALL export the following TypeScript interfaces:

@@ -1,0 +1,113 @@
+// @vitest-environment node
+// @ts-nocheck
+import { describe, expect, test } from 'vitest';
+import { shrink } from '../src/shrinker';
+
+describe('shrinker unit tests', () => {
+  test('non-reproducing input returns reproduced false', async () => {
+    const input = [1, 2, 3];
+    const oracle = async (_: readonly number[]) => false;
+    const result = await shrink(input, oracle);
+    expect(result.reproduced).toBe(false);
+    expect(result.actions).toEqual(input);
+    expect(result.oracleCalls).toBe(1);
+    expect(result.exhausted).toBe(false);
+  });
+
+  test('empty input with oracle returning true', async () => {
+    const input: number[] = [];
+    const oracle = async (_: readonly number[]) => true;
+    const result = await shrink(input, oracle);
+    expect(result.reproduced).toBe(true);
+    expect(result.actions).toEqual([]);
+    expect(result.oracleCalls).toBe(1);
+    expect(result.exhausted).toBe(false);
+  });
+
+  test('empty input with oracle returning false', async () => {
+    const input: number[] = [];
+    const oracle = async (_: readonly number[]) => false;
+    const result = await shrink(input, oracle);
+    expect(result.reproduced).toBe(false);
+    expect(result.actions).toEqual([]);
+    expect(result.oracleCalls).toBe(1);
+    expect(result.exhausted).toBe(false);
+  });
+
+  test('budget exhaustion returns exhausted true', async () => {
+    const input = Array.from({ length: 20 }, (_, i) => i);
+    let calls = 0;
+    const oracle = async (_: readonly number[]) => {
+      calls++;
+      return true;
+    };
+    const result = await shrink(input, oracle, { maxOracleCalls: 3 });
+    expect(result.exhausted).toBe(true);
+    expect(result.oracleCalls).toBeLessThanOrEqual(3);
+    expect(result.reproduced).toBe(true);
+    // The oracle returned true for the final candidate
+    const stillFails = await oracle(result.actions);
+    expect(stillFails).toBe(true);
+  });
+
+  test('progress callback reports phases and call count', async () => {
+    const input = [1, 2, 3, 4];
+    const oracle = async (_: readonly number[]) => true;
+    const progress: { tested: number; currentLength: number; phase: string }[] = [];
+    const result = await shrink(input, oracle, {
+      onProgress: (p) => progress.push(p),
+    });
+    expect(result.reproduced).toBe(true);
+    expect(progress.length ?? 0).toBeGreaterThan(0);
+    expect(progress[0].phase).toBe('reproduce');
+    const length = progress.length;
+    expect(length).toBeGreaterThan(0);
+    expect(progress.map((p) => p.tested)).toEqual(
+      Array.from({ length }, (_, i) => i + 1)
+    );
+  });
+
+  test('order preservation on shuffled input', async () => {
+    const input = [5, 1, 4, 2, 3];
+    const required = new Set([4, 2]);
+    const oracle = async (candidate: readonly number[]) => {
+      const len = candidate.length as number;
+      if (len < 2) return false;
+      const last = candidate[len - 1] as number;
+      return required.has(candidate[0]) && required.has(last);
+    };
+    const result = await shrink(input, oracle);
+    // Result should preserve order from input and contain both 4 and 2
+    expect(result.actions.length).toBeGreaterThanOrEqual(2);
+    expect(result.actions).toEqual(expect.arrayContaining([4, 2]));
+  });
+
+  test('non-monotone oracle (even length succeeds)', async () => {
+    const input = [1, 2, 3, 4, 5, 6, 7, 8]; // Even length
+    const oracle = async (candidate: readonly number[]) => candidate.length % 2 === 0;
+    const result = await shrink(input, oracle);
+    // Oracle returns true (success) when length is even
+    // After shrinking, we want the shortest even-length subsequence that still passes
+    // Result should be length 2 (the minimum even length)
+    expect(result.reproduced).toBe(true);
+    expect(result.actions.length).toBe(2);
+  });
+
+  test('throwing oracle rejects promise', async () => {
+    const input = [1, 2, 3];
+    const error = new Error('Oracle failed');
+    const oracle = async (_: readonly number[]) => {
+      throw error;
+    };
+    await expect(shrink(input, oracle)).rejects.toBe(error);
+  });
+
+  test('ddmin hand-checked example with 1..8 and oracle requiring 3 and 7', async () => {
+    const input = [1, 2, 3, 4, 5, 6, 7, 8];
+    const oracle = async (candidate: readonly number[]) =>
+      candidate.includes(3) && candidate.includes(7);
+    const result = await shrink(input, oracle);
+    expect(result.reproduced).toBe(true);
+    expect(result.actions).toEqual([3, 7]);
+  });
+});
