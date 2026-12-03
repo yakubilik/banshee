@@ -1,25 +1,64 @@
 # Banshee
 
-Browser‑side monkey tester for web apps. A seeded random action generator drives a page, a detector catches errors, and a QuickCheck‑style ddmin shrinker reduces the failing action trace to a minimal replayable repro.
+A ghost that fuzzes your web app, screams when it dies, and shrinks the 300-click rampage to the three steps that killed it. Banshee is a browser-side monkey tester with QuickCheck-style shrinking: a seeded generator drives a page with real DOM events, a detector stops at the first uncaught error, rejected promise, `console.error` or broken invariant, and a ddmin shrinker replays the trace against a reload-and-replay oracle until only the steps that still reproduce the failure remain. The result is a repro you can act on: a step list, a shareable URL, a JSON download and a ready-to-run Playwright test. Zero install, zero runtime dependencies, everything runs in the browser.
 
-## Prior Art & Delta
+![Banshee dashboard: seed 0xACE, TypeError at step 70, shrunk to 3 steps](docs/hero.png)
 
-**gremlins.js** (2014) introduced monkey testing to the browser but stops at detection—no shrinking, leaving the developer with a long, irreproducible trace.
+## Quickstart
 
-**Quickstrom** (2020) is a research tool that uses Linear Temporal Logic (LTL) specs and WebDriver. Powerful but heavyweight; requires installing a spec language and a separate driver.
+```sh
+pnpm install
+pnpm dev          # or: pnpm --filter @banshee/site dev
+```
 
-**chaosbringer** (2023) is a Playwright CLI with trace minimization. Excellent for CI, but needs Node, Playwright, and a browser binary.
+Open `/` for the dashboard (the target page is `/haunted-house/`, a small shop with four planted bugs), pick a seed, press **Haunt**. When the ghost screams, press **Shrink**, then **Replay**, **Copy repro URL** or **Export Playwright test**. Query parameters for scripted runs: `?seed=0xACE&budget=300&pace=0&autohaunt=1&invariant=1&console=0`.
 
-**Banshee's delta**:
-- **In‑browser**: zero install, works in the same context as your app.
-- **Visual ghost cursor**: shows what actions are being taken while the generator runs.
-- **Invariants API**: lets developers express assertions beyond DOM invariants.
-- **Shareable repro URL**: serialize the failing trace into a URL you can paste into chat.
-- **Playwright test export**: turn the minimal trace into a ready‑to‑run Playwright script for regression suites.
+```sh
+pnpm -r test      # 93 tests, including fast-check properties
+pnpm -r typecheck
+pnpm -r build     # static site in apps/site/dist
+```
 
-## Status
+## How it works
 
-🚧 **Under construction** – the monorepo is bootstrapped, core packages are scaffolded.
+1. **Haunt**: `createPrng(seed)` feeds `generateActions`, which collects every visible, enabled target not under `data-banshee-ignore` and emits clicks, typing (realistic and evil strings such as `-1`, `1e309`, `<script>`, 1000-character strings, RTL text), Tab/Enter/Escape and select changes. `dispatch` fires real events with the React/Vue-safe value-setter recipe and waits for `requestAnimationFrame` + `setTimeout(0)` after each action. It never leaves the origin, never opens `_blank`, never submits a form.
+2. **Scream**: `createDetector(window)` listens for `error`, `unhandledrejection`, a patched `console.error`, and user invariants; the first counted failure stops the run and records the step.
+3. **Shrink**: `shrink(actions, oracle)` first replays the full trace to confirm it reproduces, truncates to the shortest failing prefix by binary search, runs ddmin (Zeller), then a 1-minimality pass. The oracle reloads the target iframe and replays the candidate by selector; a missing target is skipped. On the planted checkout bug, seed `0xACE` goes from 70 steps to 3 in 46 replays.
+4. **Repro**: the step list with human-readable labels, the stack, a URL with the trace base64url-encoded in the fragment (`/#r=…`), a JSON download, and a Playwright test. Replay always runs from the trace, never from the seed.
+
+## Invariants API
+
+Bugs that throw nothing need an invariant. In the dashboard, tick **Invariant: cart total ≥ 0** and haunt again: the shop's `TOMB20` coupon drives the total to `-3.10` with no exception, and Banshee stops there. Programmatically:
+
+```ts
+import { createDetector } from '@banshee/core';
+
+const d = createDetector(window);
+d.start();
+d.invariant('cart total >= 0', () => app.cartTotal() >= 0);
+// after each action: d.setStep(i); ...dispatch...; d.checkInvariants(i)
+```
+
+An invariant failure is a `Failure` with `source: 'invariant'`; repro URLs carry the invariant names so a loaded repro replays under the same rules.
+
+## Playwright export
+
+**Export Playwright test** writes one `page.locator(selector).click() / .fill(text) / .selectOption({ index }) / .press(key)` line per step, with the label as a comment, and asserts that no `pageerror` or `console.error` happened (plus the invariant, when one failed). Drop the file into your test directory; it stays red until the bug is fixed, then green with the same seed.
+
+## Prior art and what is new here
+
+Monkey testing is old: Steve Capps' Macintosh "Monkey" (1983) and gremlins.js (2013) in the browser; both find the crash and hand you a long, irreproducible log. Shrinking is old too: QuickCheck (1999) and Zeller's delta debugging (1999), but for pure functions, not a live DOM. Quickstrom (2020) brings property checking to web apps with LTL specs over WebDriver, and chaosbringer (2023) is a Playwright CLI with trace minimisation. Banshee's delta is modest and specific: in-browser with no install, a visual ghost cursor, an invariants API, a shareable repro URL, and a regression-test export, built on the three parts that make a DOM behave like a function for long enough to shrink: a seeded trace, a reload-and-replay harness, and a ddmin oracle.
+
+## Built with Kiro
+
+Every file in this repository was written by Kiro CLI running headless (`kiro-cli chat --v3 --no-interactive --trust-all-tools`), mostly on `qwen3-coder-next`; the human wrote prompts, ran tests and reviewed diffs.
+
+- `.kiro/specs/` — four specs in EARS form (`shrinker`, `generator`, `detector-and-trace`, `haunted-house`) with design docs that carry the fast-check correctness properties and the task lists Kiro ticked.
+- `.kiro/steering/` — `product.md`, `tech.md`, `structure.md`, plus `dom-dispatch.md` and `shrinking.md` (file-matched to `packages/core/**`) with the exact event recipes and the ddmin algorithm.
+- `.kiro/hooks/` — `core-property-tests.json` runs the property suite after every file Kiro writes under `packages/core/src` and streams the result back into its context; `dogfood-haunt.json` is a placeholder for haunting the dashboard itself.
+- `.kiro/agents/exorcist.md` — a custom agent that reads a Banshee repro and the app source and writes a diagnosis with a minimal patch under `docs/exorcisms/` (it may not touch app code); see `docs/exorcisms/price-typeerror.md`.
+- `.kiro/settings/mcp.json` — the Playwright MCP server; `docs/mcp-smoke.md` records a run where Kiro opened the dashboard through `browser_*` tools, waited for the scream, clicked Shrink and reported the 3-step result.
+- `power/banshee/` — a shippable Kiro power (Agent Plugins manifest, instructions, steering, a `haunt` skill and the Playwright MCP config); `kiro-cli powers install ./power/banshee`.
 
 ## License
 
