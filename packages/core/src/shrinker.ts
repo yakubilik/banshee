@@ -125,6 +125,7 @@ export async function shrink<T>(
           const chunkIdx = Math.floor(idx / chunkSize);
           return chunkIdx !== i;
         });
+        if (complement.length === current.length || complement.length === 0) continue;
         if (await test(complement, 'ddmin')) {
           current = complement;
           n = Math.max(n - 1, 2);

@@ -103,4 +103,14 @@ describe('shrinker unit tests', () => {
     expect(result.reproduced).toBe(true);
     expect(result.actions).toEqual([3, 7]);
   });
+
+  test('terminates on a 64-element input with 3 required elements well under the budget', async () => {
+    const input = Array.from({ length: 64 }, (_, i) => i);
+    const required = [5, 40, 63];
+    const oracle = async (candidate: readonly number[]) => required.every(x => candidate.includes(x));
+    const result = await shrink(input, oracle, { maxOracleCalls: 400 });
+    expect(result.exhausted).toBe(false);
+    expect(result.actions).toEqual([5, 40, 63]);
+    expect(result.oracleCalls).toBeLessThan(400);
+  });
 });

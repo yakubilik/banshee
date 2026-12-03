@@ -30,3 +30,15 @@ export { generateAction, generateActions, getTargetsList } from './generator';
 // Dispatcher
 export type { DispatchOptions } from './dispatcher';
 export { dispatch, settle } from './dispatcher';
+
+// Trace
+export { serializeTrace, parseTrace } from './trace';
+export type { Failure, FailureSource } from './trace';
+
+// Detector
+export type { Detector } from './detector';
+export { createDetector } from './detector';
+
+// Replay
+export type { ReplayResult } from './replay';
+export { replay } from './replay';
