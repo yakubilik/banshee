@@ -10,6 +10,10 @@ export interface Detector {
   reset(): void;
 }
 
+function isErrorLike(x: unknown): x is { message: string; name?: unknown; stack?: unknown } {
+  return typeof x === 'object' && x !== null && typeof (x as { message?: unknown }).message === 'string';
+}
+
 export function createDetector(win: Window): Detector {
   const failures: Failure[] = [];
   const invariants: { name: string; check: () => boolean }[] = [];
@@ -20,7 +24,7 @@ export function createDetector(win: Window): Detector {
   const con = (win as Window & typeof globalThis).console;
 
   function formatArg(a: unknown): string {
-    if (a instanceof Error) return a.message;
+    if (isErrorLike(a)) return a.message;
     if (typeof a === 'string') return a;
     try {
       return JSON.stringify(a);
@@ -31,11 +35,9 @@ export function createDetector(win: Window): Detector {
 
   function record(source: FailureSource, message: string, step: number, err?: unknown): void {
     const f: Failure = { source, message, step };
-    if (err instanceof Error && typeof err.stack === 'string') {
-      f.stack = err.stack;
-    }
-    if (err instanceof Error && typeof err.name === 'string') {
-      f.name = err.name;
+    if (isErrorLike(err)) {
+      if (typeof err.stack === 'string') f.stack = err.stack;
+      if (typeof err.name === 'string') f.name = err.name;
     }
     failures.push(f);
   }
@@ -43,13 +45,13 @@ export function createDetector(win: Window): Detector {
   const onError = (ev: Event): void => {
     const e = ev as ErrorEvent;
     const err: unknown = e.error;
-    const message = err instanceof Error ? err.message : (typeof e.message === 'string' && e.message) ? e.message : String(err);
+    const message = isErrorLike(err) ? err.message : (typeof e.message === 'string' && e.message) ? e.message : String(err);
     record('error', message, step, err);
   };
 
   const onRejection = (ev: Event): void => {
     const reason: unknown = (ev as PromiseRejectionEvent).reason;
-    const message = reason instanceof Error ? reason.message : String(reason);
+    const message = isErrorLike(reason) ? reason.message : String(reason);
     record('unhandledrejection', message, step, reason);
   };
 
@@ -61,7 +63,7 @@ export function createDetector(win: Window): Detector {
       originalConsoleError = con.error;
       con.error = (...args: unknown[]): void => {
         originalConsoleError?.apply(con, args);
-        record('console.error', args.map(formatArg).join(' '), step, args.find(a => a instanceof Error));
+        record('console.error', args.map(formatArg).join(' '), step, args.find(isErrorLike));
       };
       started = true;
     },
@@ -93,7 +95,7 @@ export function createDetector(win: Window): Detector {
             return failures[failures.length - 1]!;
           }
         } catch (e) {
-          const msg = e instanceof Error ? e.message : String(e);
+          const msg = isErrorLike(e) ? e.message : String(e);
           record('invariant', msg, step, e);
           return failures[failures.length - 1]!;
         }

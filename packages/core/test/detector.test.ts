@@ -39,6 +39,13 @@ describe('createDetector', () => {
     expect(failures[0]).toMatchObject({ source: 'unhandledrejection', message: 'nope', name: 'Error' });
   });
 
+  test('records errors from another realm (duck-typed, not instanceof Error)', () => {
+    d.start();
+    const foreign = { name: 'TypeError', message: 'cannot read price', stack: 'TypeError: cannot read price\n    at checkout (state.ts:1:1)' };
+    window.dispatchEvent(new ErrorEvent('error', { error: foreign, message: 'Uncaught TypeError: cannot read price' }));
+    expect(d.failures[0]).toMatchObject({ source: 'error', message: 'cannot read price', name: 'TypeError', stack: foreign.stack });
+  });
+
   test('records unhandledrejection with non-Error reason', () => {
     d.start();
     const ev = new Event('unhandledrejection');
