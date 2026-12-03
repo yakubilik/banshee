@@ -125,6 +125,16 @@ function isVisibleComputedStyle(el: Element, doc: Document): boolean {
       if (style.display === 'none' || style.visibility === 'hidden') {
         return false;
       }
+    } else {
+      // In jsdom or environments without computed styles, assume visible
+      // if no inline style or attribute indicates otherwise
+      const inlineDisplay = current.getAttribute('style');
+      if (inlineDisplay && (inlineDisplay.includes('display:none') || inlineDisplay.includes('display: none'))) {
+        return false;
+      }
+      if (current.hasAttribute('hidden')) {
+        return false;
+      }
     }
     current = current.parentElement;
   }

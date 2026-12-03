@@ -1,186 +1,244 @@
 // @vitest-environment jsdom
-import { describe, test } from 'vitest';
+import { describe, test, expect } from 'vitest';
 import fc from 'fast-check';
 import { generateActions } from '../src/generator';
-import type { Action } from '../src/trace';
-import type { Target } from '../src/targets';
 import { collectTargets } from '../src/targets';
 
 const NUM_RUNS = Number(process.env.FC_NUM_RUNS ?? 200);
+const ORIGIN = 'http://localhost:3000';
 
-// Helper: check if array is a subsequence
-function isSubsequence<T>(arr1: readonly T[], arr2: readonly T[]): boolean {
-  let i = 0;
-  for (const x of arr1) {
-    if (i < arr2.length && x === arr2[i]) {
-      i++;
-    }
+const parse = (html: string) => new DOMParser().parseFromString(html, 'text/html');
+
+// Render an input element - handle type attribute specially
+function renderInput(attrs: Record<string, unknown>) {
+  let html = '<input';
+  if (attrs.type !== undefined && attrs.type !== null) {
+    html += ` type="${attrs.type}"`;
   }
-  return i === arr2.length;
+  if (attrs.disabled === true) html += ' disabled';
+  if (attrs.hidden === true) html += ' hidden';
+  if (attrs['data-banshee-ignore'] === true) html += ' data-banshee-ignore';
+  if (attrs.id !== undefined && attrs.id !== null) html += ` id="${attrs.id}"`;
+  html += '>';
+  return html;
 }
 
-// Render tree to HTML string
-function renderTree(tree: any): string {
-  const { tag, children = [], attrs = {} } = tree;
-  let attrStr = '';
-  for (const [key, value] of Object.entries(attrs)) {
-    if (value === true) {
-      attrStr += ` ${key}`;
-    } else if (value !== undefined && value !== null) {
-      attrStr += ` ${key}="${String(value).replace(/"/g, '&quot;')}"`;
-    }
+// Render a select element with options
+function renderSelect(attrs: Record<string, unknown>, numOptions: number) {
+  let html = '<select';
+  if (attrs.disabled === true) html += ' disabled';
+  if (attrs.hidden === true) html += ' hidden';
+  if (attrs['data-banshee-ignore'] === true) html += ' data-banshee-ignore';
+  if (attrs.id !== undefined && attrs.id !== null) html += ` id="${attrs.id}"`;
+  html += '>';
+  for (let i = 0; i < numOptions; i++) {
+    html += `<option>Option ${i + 1}</option>`;
   }
-  if (children.length === 0) {
-    return `<${tag}${attrStr}/>`;
-  }
-  const childHTML = children.map(renderTree).join('');
-  return `<${tag}${attrStr}>${childHTML}</${tag}>`;
+  html += '</select>';
+  return html;
 }
 
-// Helper: check if element is valid target
-function isValidTarget(el: Element, origin: string): boolean {
-  if (!el.isConnected) return false;
-  if (el.closest('[data-banshee-ignore], [data-banshee-ui]') !== null) return false;
-  if (el.matches(':disabled') || el.hasAttribute('disabled')) return false;
-  if (el.hasAttribute('hidden')) return false;
-  if (el.tagName === 'INPUT' && (el as HTMLInputElement).type === 'hidden') return false;
-
-  if (el.tagName === 'A') {
-    const href = (el as HTMLAnchorElement).href;
-    if (!href) return false;
-    if (href.toLowerCase().startsWith('javascript:')) return false;
-    try {
-      const url = new URL(href, document.baseURI);
-      if (url.origin !== origin) return false;
-      if ((el as HTMLAnchorElement).target === '_blank') return false;
-    } catch {
-      return false;
-    }
+// Render an anchor element
+function renderAnchor(attrs: Record<string, unknown>) {
+  let html = '<a';
+  const href = attrs.href as string | undefined;
+  if (href !== undefined && href !== null) {
+    html += ` href="${href}"`;
   }
-
-  // In jsdom, skip layout check
-  return true;
+  const target = attrs.target as string | undefined;
+  if (target !== undefined && target !== null) {
+    html += ` target="${target}"`;
+  }
+  if (attrs.disabled === true) html += ' disabled';
+  if (attrs.hidden === true) html += ' hidden';
+  if (attrs['data-banshee-ignore'] === true) html += ' data-banshee-ignore';
+  if (attrs.id !== undefined && attrs.id !== null) html += ` id="${attrs.id}"`;
+  const text = attrs.text as string | undefined;
+  html += '>';
+  if (text !== undefined && text !== null) {
+    html += text;
+  }
+  html += '</a>';
+  return html;
 }
 
-// Helper: check if kind is valid for element
-function isValidKindForElement(kind: string, el: Element): boolean {
-  const tag = el.tagName.toLowerCase();
-  if (tag === 'button' || tag === 'a' || el.getAttribute('role') === 'button' || el.hasAttribute('onclick')) {
-    return kind === 'click' || kind === 'key';
+// Render a generic element with children
+function renderElement(tag: string, attrs: Record<string, unknown>, children: string[]) {
+  let html = `<${tag}`;
+  if (attrs.disabled === true) html += ' disabled';
+  if (attrs.hidden === true) html += ' hidden';
+  if (attrs['data-banshee-ignore'] === true) html += ' data-banshee-ignore';
+  if (attrs.id !== undefined && attrs.id !== null) html += ` id="${attrs.id}"`;
+  html += '>';
+  for (const child of children) {
+    html += child;
   }
-  if (tag === 'input' || tag === 'textarea') {
-    const input = el as HTMLInputElement;
-    const type = input.type?.toLowerCase();
-    if (!type || ['text', 'search', 'email', 'url', 'tel', 'password', 'number'].includes(type)) {
-      return kind === 'type' || kind === 'key' || kind === 'click';
-    }
-  }
-  if (tag === 'select') {
-    return kind === 'select' || kind === 'key';
-  }
-  if (el.hasAttribute('tabindex')) {
-    return kind === 'key';
-  }
-  return false;
+  html += `</${tag}>`;
+  return html;
 }
+
+// Render a leaf node (button, input, textarea, select, a, span)
+function renderLeaf(kind: string, attrs: Record<string, unknown>) {
+  switch (kind) {
+    case 'button':
+      return renderElement('button', attrs, [attrs.text as string | undefined ?? 'Button']);
+    case 'input':
+      return renderInput(attrs);
+    case 'textarea':
+      return renderElement('textarea', attrs, []);
+    case 'select':
+      return renderSelect(attrs, attrs.numOptions as number | undefined ?? 2);
+    case 'a':
+      return renderAnchor(attrs);
+    case 'span':
+      return renderElement('span', attrs, [attrs.text as string | undefined ?? 'Text']);
+    default:
+      return '';
+  }
+}
+
+function render(node: any): string {
+  if (typeof node !== 'object' || node === null) {
+    return '';
+  }
+  if (node.kind) {
+    return renderLeaf(node.kind, node.attrs ?? {});
+  }
+  if (node.tag) {
+    const children = (node.children ?? []).map((c: any) => render(c)).join('');
+    return renderElement(node.tag, node.attrs ?? {}, children ? [children] : []);
+  }
+  return '';
+}
+
+// Build fast-check arbitraries using fc.letrec
+const nodeArb = fc.letrec((tie) => ({
+  leafKind: fc.oneof(
+    fc.record({ kind: fc.constant('button'), text: fc.string(), attrs: fc.record({}, { requiredKeys: [] }) }),
+    fc.record({
+      kind: fc.constant('input'),
+      attrs: fc.record(
+        {
+          type: fc.constantFrom('text', 'number', 'checkbox', 'hidden', 'email'),
+          disabled: fc.boolean(),
+          hidden: fc.boolean(),
+          'data-banshee-ignore': fc.boolean(),
+          id: fc.stringMatching(/^[a-z][a-z0-9]{0,5}$/),
+        },
+        { requiredKeys: [] }
+      ),
+    }),
+    fc.record({ kind: fc.constant('textarea'), attrs: fc.record({}, { requiredKeys: [] }) }),
+    fc.record({
+      kind: fc.constant('select'),
+      attrs: fc.record(
+        {
+          disabled: fc.boolean(),
+          hidden: fc.boolean(),
+          'data-banshee-ignore': fc.boolean(),
+          id: fc.stringMatching(/^[a-z][a-z0-9]{0,5}$/),
+        },
+        { requiredKeys: [] }
+      ),
+      numOptions: fc.integer({ min: 2, max: 4 }),
+    }),
+    fc.record({
+      kind: fc.constant('a'),
+      attrs: fc.record(
+        {
+          href: fc.constantFrom('/x', '/y?z=1', '#top', 'https://evil.example/', 'javascript:void(0)'),
+          target: fc.oneof(fc.constant('_blank'), fc.constant(undefined)),
+          disabled: fc.boolean(),
+          hidden: fc.boolean(),
+          'data-banshee-ignore': fc.boolean(),
+          id: fc.stringMatching(/^[a-z][a-z0-9]{0,5}$/),
+        },
+        { requiredKeys: [] }
+      ),
+      text: fc.string(),
+    }),
+    fc.record({ kind: fc.constant('span'), text: fc.string(), attrs: fc.record({}, { requiredKeys: [] }) })
+  ),
+  node: fc.oneof(
+    tie('leafKind'),
+    fc.record({
+      tag: fc.constantFrom('div', 'p'),
+      attrs: fc.record({}, { requiredKeys: [] }),
+      children: fc.array(tie('node'), { maxLength: 4 }),
+    })
+  ),
+}));
 
 describe('generator property tests', () => {
   test(
     'P1: determinism',
-    async () => {
-      const prop = fc.asyncProperty(
-        fc.integer({ min: 1, max: 5 }),
-        fc.integer({ min: 0, max: 100 }),
-        fc.integer({ max: 5 }),
-        async (depth, seed, count) => {
-          // Generate simple HTML strings instead of using fc.letrec to avoid stack overflow
-          const html = generateSimpleHTML(depth);
-          const doc1 = new DOMParser().parseFromString(html, 'text/html');
-          const doc2 = new DOMParser().parseFromString(html, 'text/html');
-
-          // DOMParser documents don't have location, so we must pass origin explicitly
-          const actions1 = generateActions(seed, doc1, count, { origin: 'http://localhost:3000' });
-          const actions2 = generateActions(seed, doc2, count, { origin: 'http://localhost:3000' });
-
-          return JSON.stringify(actions1) === JSON.stringify(actions2);
-        }
+    () => {
+      fc.assert(
+        fc.property(fc.integer(), nodeArb.node, fc.nat({ max: 30 }), (seed, tree, count) => {
+          const html = render(tree);
+          const a = generateActions(seed, parse(html), count, { origin: ORIGIN });
+          const b = generateActions(seed, parse(html), count, { origin: ORIGIN });
+          expect(b).toEqual(a);
+          return true;
+        }),
+        { numRuns: NUM_RUNS, timeout: 60_000 }
       );
-      await fc.assert(prop, { numRuns: NUM_RUNS });
     },
     60_000
   );
 
   test(
     'P4: targeting validity',
-    async () => {
-      // Use a simpler deterministic approach - test specific HTML strings
-      const testCases = [
-        '<button>Click</button>',
-        '<div><input type="text" /></div>',
-        '<div><a href="/page">Link</a></div>',
-        '<select><option>1</option><option>2</option></select>',
-        '<div><button>Btn</button><input type="checkbox" /></div>',
-        '<div><a href="https://evil.com">Bad</a></div>',
-        '<div><input type="hidden" /></div>',
-      ];
+    () => {
+      fc.assert(
+        fc.property(nodeArb.node, fc.integer(), (tree, seed) => {
+          const html = render(tree);
+          const doc = parse(html);
+          const targets = collectTargets(doc, { origin: ORIGIN });
 
-      for (const html of testCases) {
-        const doc = new DOMParser().parseFromString(html, 'text/html');
-        const origin = 'http://localhost:3000';
+          for (const t of targets) {
+            const el = t.element;
+            expect(el.isConnected).toBe(true);
+            expect(el.hasAttribute('disabled')).toBe(false);
+            expect(el.hasAttribute('hidden')).toBe(false);
+            expect(el.closest('[data-banshee-ignore],[data-banshee-ui]')).toBeNull();
 
-        const targets = collectTargets(doc, { origin });
+            // Check input type=hidden safely (doc.defaultView is null in jsdom)
+            if (el.tagName === 'INPUT' && (el as HTMLInputElement).type === 'hidden') {
+              expect.fail('Hidden inputs should not be valid targets');
+            }
 
-        // Check each target validity
-        for (const target of targets) {
-          if (!isValidTarget(target.element, origin)) {
-            return false;
+            if (el.tagName === 'A') {
+              const href = el.getAttribute('href') ?? '';
+              expect(href.startsWith('javascript:')).toBe(false);
+              try {
+                const url = new URL(href, ORIGIN + '/');
+                expect(url.origin).toBe(ORIGIN);
+              } catch {
+                expect.fail(`Invalid href: ${href}`);
+              }
+              expect(el.getAttribute('target')).not.toBe('_blank');
+            }
+
+            // Verify selector round-trip
+            const found = doc.querySelector(t.selector);
+            expect(found).toBe(el);
           }
-          if (!target.kinds.every((k: string) => isValidKindForElement(k, target.element))) {
-            return false;
-          }
-          // Verify selector round-trip
-          const el = doc.querySelector(target.selector);
-          if (!el || el !== target.element) {
-            return false;
-          }
-        }
-      }
 
-      return true;
+          // Generate actions and ensure they target only valid elements
+          const actions = generateActions(seed, doc, 20, { origin: ORIGIN });
+          const targetEls = new Set(targets.map((t) => t.element));
+          for (const a of actions) {
+            const el = doc.querySelector(a.selector);
+            expect(el).not.toBeNull();
+            expect(targetEls.has(el!)).toBe(true);
+          }
+
+          return true;
+        }),
+        { numRuns: NUM_RUNS, timeout: 60_000 }
+      );
     },
     60_000
   );
 });
-
-// Generate simple HTML for property tests
-function generateSimpleHTML(depth: number): string {
-  if (depth <= 0) {
-    return '<div></div>';
-  }
-
-  const elements = [
-    '<div></div>',
-    '<span></span>',
-    '<button>Button</button>',
-    '<input type="text" />',
-    '<input type="number" />',
-    '<textarea></textarea>',
-    '<select><option>1</option><option>2</option></select>',
-    '<a href="/page">Link</a>',
-    '<div role="button">Click me</div>',
-  ];
-
-  const html = elements[Math.floor(Math.random() * elements.length)]!;
-  if (depth === 1) {
-    return html;
-  }
-
-  // For elements that can contain children
-  if (['<div', '<span', '<p'].some(tag => html.startsWith(tag))) {
-    return html.replace('></div>', `>${generateSimpleHTML(depth - 1)}</div>`)
-      .replace('></span>', `>${generateSimpleHTML(depth - 1)}</span>`)
-      .replace('></p>', `>${generateSimpleHTML(depth - 1)}</p>`);
-  }
-
-  return html;
-}
