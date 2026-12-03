@@ -1,0 +1,9 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "banshee",
+  "version": "0.1.0",
+  "description": "Haunt a web app with seeded monkey testing, scream at the first crash, shrink the trace to the few steps that reproduce it, and turn the repro into a regression test.",
+  "author": { "name": "Yakup Keskin" },
+  "license": "MIT",
+  "keywords": ["haunt", "fuzz", "monkey test", "shrink", "banshee"]
+}
