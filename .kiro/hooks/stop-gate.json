@@ -1,0 +1,15 @@
+{
+  "description": "Gate at the end of every Kiro turn: the workspace must typecheck and the fast-check property suite must be green, otherwise the agent is told the gate failed",
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "stop-typecheck-and-properties",
+      "trigger": "Stop",
+      "action": {
+        "type": "command",
+        "command": "set -o pipefail; { pnpm -r typecheck && cd packages/core && FC_NUM_RUNS=200 npx vitest run test/*.prop.test.ts --reporter=dot; } 2>&1 | tail -25 || { echo 'Stop gate failed: typecheck or property tests are red' >&2; exit 1; }"
+      },
+      "timeout": 60
+    }
+  ]
+}

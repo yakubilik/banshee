@@ -1,26 +1,16 @@
 {
-  "description": "Auto-run fast-check property tests when core source files change",
+  "description": "Run the fast-check property suite after every file Kiro writes under packages/core/src or packages/core/test, and stream the result back into its context",
   "version": "v1",
   "hooks": [
     {
-      "name": "core-pbt-on-save",
-      "trigger": "PostFileSave",
-      "matcher": "packages/core/src/**/*.ts",
-      "action": {
-        "type": "command",
-        "command": "cd packages/core && FC_NUM_RUNS=200 npx vitest run test/*.prop.test.ts --reporter=dot 2>&1 | tail -20"
-      },
-      "timeout": 120000
-    },
-    {
       "name": "core-pbt-on-write",
       "trigger": "PostToolUse",
-      "matcher": "write|fs_write|edit|str_replace|create",
+      "matcher": "^(write|fs_write)$",
       "action": {
         "type": "command",
-        "command": "cd packages/core && FC_NUM_RUNS=200 npx vitest run test/*.prop.test.ts --reporter=dot 2>&1 | tail -20"
+        "command": "grep -qE '\"path\" *: *\"[^\"]*packages/core/(src|test)/[^\"]*\\.ts\"' || exit 0; cd packages/core && FC_NUM_RUNS=200 npx vitest run test/*.prop.test.ts --reporter=dot 2>&1 | tail -20"
       },
-      "timeout": 120000
+      "timeout": 120
     }
   ]
 }
