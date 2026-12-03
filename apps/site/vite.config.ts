@@ -1,10 +1,9 @@
 import { defineConfig } from 'vite';
-import { fileURLToPath, URL } from 'node:url';
-import path from 'node:path';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-
+// BASE_PATH lets one build run under a sub-path (GitHub Pages serves the repo
+// at /banshee/); Vercel and local dev use the default '/'.
 export default defineConfig({
+  base: process.env.BASE_PATH ?? '/',
   build: {
     rollupOptions: {
       input: {

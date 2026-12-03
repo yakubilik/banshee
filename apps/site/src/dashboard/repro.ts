@@ -154,7 +154,7 @@ export function toPlaywrightTest(r: Repro, baseUrl: string): string {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.goto(${JSON.stringify(baseUrl + (trace.url ?? '/'))});
+  await page.goto(${JSON.stringify(baseUrl + (trace.url ?? import.meta.env.BASE_URL + 'haunted-house/'))});
 
 `;
 

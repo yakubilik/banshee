@@ -64,18 +64,23 @@ let shrunkFrom: number | undefined;
 let aborted = false;
 let busy = false;
 
-const DEFAULT_TARGET = '/haunted-house/';
+// import.meta.env.BASE_URL is Vite's base ('/' locally and on Vercel, '/banshee/' on
+// GitHub Pages); it always ends with a slash, so every internal URL derives from it.
+const BASE = import.meta.env.BASE_URL;
+const DEFAULT_TARGET = BASE + 'haunted-house/';
 let targetUrl = DEFAULT_TARGET;
 
 // The target runs in a same-origin iframe (the harness reaches into its window to
 // dispatch events, read invariants and catch errors), so only same-origin pages can
-// be haunted. Returns the path to load, or null after writing the error to the status line.
+// be haunted. Relative paths resolve against the dashboard URL (so `haunted-house/`
+// works under any base). Returns the path to load, or null after writing the error
+// to the status line.
 function resolveTarget(raw: string): string | null {
   const text = raw.trim();
   if (text === '') return DEFAULT_TARGET;
   let u: URL;
   try {
-    u = new URL(text, location.origin);
+    u = new URL(text, location.href);
   } catch {
     setPhase('failed', `Not a URL: ${text}`);
     return null;
@@ -427,6 +432,10 @@ downloadJsonBtn.addEventListener('click', (): void => {
 });
 
 versionSpan.textContent = 'v' + VERSION;
+
+// Show the base-aware default target in the field and the stage bar (index.html only
+// carries the relative `haunted-house/`, which the iframe already resolved).
+setTarget(DEFAULT_TARGET);
 
 const loaded = decodeRepro(location.hash);
 if (loaded) {

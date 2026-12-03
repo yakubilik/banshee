@@ -2,6 +2,8 @@
 
 A ghost that fuzzes your web app, screams when it dies, and shrinks the 300-click rampage to the three steps that killed it. Banshee is a browser-side monkey tester with QuickCheck-style shrinking: a seeded generator drives a page with real DOM events, a detector stops at the first uncaught error, rejected promise, `console.error` or broken invariant, and a ddmin shrinker replays the trace against a reload-and-replay oracle until only the steps that still reproduce the failure remain. The result is a repro you can act on: a step list, a shareable URL, a JSON download and a ready-to-run Playwright test. Zero install, zero runtime dependencies, everything runs in the browser.
 
+**Live demo:** https://yakubilik.github.io/banshee/ (GitHub Pages, built by `.github/workflows/pages.yml` with `BASE_PATH=/banshee/`).
+
 ![Banshee dashboard: seed 0xACE, TypeError at step 70, shrunk to 3 steps](docs/hero.png)
 
 ## Quickstart
@@ -11,7 +13,7 @@ pnpm install
 pnpm dev          # or: pnpm --filter @banshee/site dev
 ```
 
-Open `/` for the dashboard (the default target is `/haunted-house/`, a small shop with four planted bugs), pick a seed, press **Haunt**. When the ghost screams, press **Shrink**, then **Replay**, **Copy repro URL** or **Export Playwright test**. Query parameters for scripted runs: `?seed=0xACE&budget=300&pace=0&autohaunt=1&invariant=1&console=0&target=/haunted-house/`. To haunt your own page, type its path into the **Target** field (or pass `?target=`): the page runs in a same-origin iframe, so serve it from the same origin as the dashboard (a second Vite input, or proxy the dashboard into your dev server); other origins are refused with a message in the status line.
+Open `/` for the dashboard (the default target is `/haunted-house/`, a small shop with four planted bugs), pick a seed, press **Haunt**. When the ghost screams, press **Shrink**, then **Replay**, **Copy repro URL** or **Export Playwright test**. Query parameters for scripted runs: `?seed=0xACE&budget=300&pace=0&autohaunt=1&invariant=1&console=0&target=haunted-house/`. To haunt your own page, type its path into the **Target** field (or pass `?target=`; relative paths resolve against the dashboard URL, so the same value works at `/` and under `/banshee/`): the page runs in a same-origin iframe, so serve it from the same origin as the dashboard (a second Vite input, or proxy the dashboard into your dev server); other origins are refused with a message in the status line.
 
 ```sh
 pnpm -r test      # 93 tests, including fast-check properties

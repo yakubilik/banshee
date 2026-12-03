@@ -5,10 +5,10 @@
 <header class="hero">
   <div class="hero__brand"><span class="hero__ghost" aria-hidden="true">👻</span><h1>Banshee</h1></div>
   <p class="hero__tagline">A ghost that fuzzes your web app, screams when it dies, and shrinks the 300-click rampage to the three steps that killed it.</p>
-  <p class="hero__sub">Seeded monkey testing + QuickCheck-style shrinking, in the browser. Default target: <a href="/haunted-house/" target="_blank" rel="noopener">The Haunted House</a>, a demo shop with four planted bugs; type any same-origin path into the Target field to haunt your own page.</p>
+  <p class="hero__sub">Seeded monkey testing + QuickCheck-style shrinking, in the browser. Default target: <a href="haunted-house/" target="_blank" rel="noopener">The Haunted House</a>, a demo shop with four planted bugs; type any same-origin path into the Target field to haunt your own page.</p>
 </header>
 <section class="toolbar" aria-label="Controls">
-  <label class="field">Target <input id="target-url" type="text" value="/haunted-house/" spellcheck="false" placeholder="/path/ on this origin"></label>
+  <label class="field">Target <input id="target-url" type="text" value="haunted-house/" spellcheck="false" placeholder="path on this origin"></label>
   <label class="field">Seed <input id="seed" type="text" value="0xACE" spellcheck="false"></label>
   <label class="field">Budget <input id="budget" type="number" value="300" min="1" max="5000"></label>
   <label class="toggle"><input id="opt-console" type="checkbox" checked> console.error counts</label>
@@ -21,8 +21,8 @@
 </section>
 <main class="layout">
   <section id="stage" class="stage">
-    <div class="stage__bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span id="stage-url" class="stage__url">/haunted-house/</span></div>
-    <iframe id="target" src="/haunted-house/" title="Target page"></iframe>
+    <div class="stage__bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span id="stage-url" class="stage__url">haunted-house/</span></div>
+    <iframe id="target" src="haunted-house/" title="Target page"></iframe>
     <div id="flash" class="flash" aria-hidden="true"></div>
   </section>
   <aside class="panels">
