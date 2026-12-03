@@ -3,7 +3,7 @@
 Banshee (MIT) is a browser-side monkey tester with QuickCheck-style shrinking. Keep these rules when you add it to an app or act on a repro.
 
 ## Adding Banshee to an app
-- The dashboard (`apps/site/index.html`) drives a target page in a same-origin `<iframe>`. The target is `TARGET_URL` in `apps/site/src/main.ts` (default `/haunted-house/`). To haunt your own page, serve it from the same origin as the dashboard and change `TARGET_URL`, or run the dashboard from your Vite dev server with the page as a second input.
+- The dashboard (`apps/site/index.html`) drives a target page in a same-origin `<iframe>`. The target comes from the **Target** field or `?target=` (default `/haunted-house/`); other origins are refused with a message. To haunt your own page, serve it from the same origin as the dashboard (a second Vite input, or proxy the dashboard into your dev server). Invariants are read from `window.bansheeInvariants`, an array of `{ name, fn }` the page exposes.
 - Programmatic use (no dashboard) with `@banshee/core`, zero runtime dependencies, ESM and IIFE (`window.Banshee`) builds:
   1. `const d = createDetector(window); d.start();`
   2. `d.invariant('cart total >= 0', () => app.cartTotal() >= 0);`

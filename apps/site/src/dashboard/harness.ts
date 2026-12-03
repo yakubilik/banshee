@@ -6,14 +6,25 @@ export interface Step {
   label: string;
 }
 
-export interface InvariantSpec {
+export interface PageInvariant {
   name: string;
-  check: (win: Window) => boolean;
+  fn: () => boolean;
+}
+
+// Invariants are declared by the target page itself: window.bansheeInvariants = [{ name, fn }].
+// Entries that do not have a string name and a function are ignored.
+export function readPageInvariants(win: Window | null | undefined): PageInvariant[] {
+  const raw = (win as (Window & { bansheeInvariants?: unknown }) | null | undefined)?.bansheeInvariants;
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((x): x is PageInvariant =>
+    typeof x === 'object' && x !== null &&
+    typeof (x as PageInvariant).name === 'string' &&
+    typeof (x as PageInvariant).fn === 'function');
 }
 
 export interface RunOptions {
   url: string;
-  invariants: InvariantSpec[];
+  pageInvariants: boolean;
   countedSources: ReadonlySet<FailureSource>;
   pace: number;
   onStep?: (index: number, step: Step, el: Element | null) => void | Promise<void>;
@@ -77,8 +88,10 @@ let loadCounter = 0;
 function installDetector(win: Window, opts: RunOptions): Detector {
   const d = createDetector(win);
   d.start();
-  for (const inv of opts.invariants) {
-    d.invariant(inv.name, () => inv.check(win));
+  if (opts.pageInvariants) {
+    for (const inv of readPageInvariants(win)) {
+      d.invariant(inv.name, () => inv.fn());
+    }
   }
   return d;
 }

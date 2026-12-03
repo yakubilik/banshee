@@ -101,6 +101,11 @@ function init(): void {
     getState: () => state,
     reset: () => resetState(state),
   };
+
+  // Banshee reads page invariants from this array and checks them after every action.
+  window.bansheeInvariants = [
+    { name: 'cart total ≥ 0', fn: () => cartTotal(state) >= 0 },
+  ];
 }
 
 init();

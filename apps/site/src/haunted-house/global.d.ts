@@ -7,6 +7,7 @@ declare global {
       getState(): State;
       reset(): void;
     };
+    bansheeInvariants: { name: string; fn: () => boolean }[];
   }
 }
 

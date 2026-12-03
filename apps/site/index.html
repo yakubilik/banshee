@@ -5,13 +5,14 @@
 <header class="hero">
   <div class="hero__brand"><span class="hero__ghost" aria-hidden="true">👻</span><h1>Banshee</h1></div>
   <p class="hero__tagline">A ghost that fuzzes your web app, screams when it dies, and shrinks the 300-click rampage to the three steps that killed it.</p>
-  <p class="hero__sub">Seeded monkey testing + QuickCheck-style shrinking, in the browser. Target: <a href="/haunted-house/" target="_blank" rel="noopener">The Haunted House</a>, a demo shop with four planted bugs.</p>
+  <p class="hero__sub">Seeded monkey testing + QuickCheck-style shrinking, in the browser. Default target: <a href="/haunted-house/" target="_blank" rel="noopener">The Haunted House</a>, a demo shop with four planted bugs; type any same-origin path into the Target field to haunt your own page.</p>
 </header>
 <section class="toolbar" aria-label="Controls">
+  <label class="field">Target <input id="target-url" type="text" value="/haunted-house/" spellcheck="false" placeholder="/path/ on this origin"></label>
   <label class="field">Seed <input id="seed" type="text" value="0xACE" spellcheck="false"></label>
   <label class="field">Budget <input id="budget" type="number" value="300" min="1" max="5000"></label>
   <label class="toggle"><input id="opt-console" type="checkbox" checked> console.error counts</label>
-  <label class="toggle"><input id="opt-invariant" type="checkbox"> Invariant: cart total ≥ 0</label>
+  <label class="toggle"><input id="opt-invariant" type="checkbox"> Page invariants (<code>window.bansheeInvariants</code>)</label>
   <span class="toolbar__spacer"></span>
   <button id="haunt" class="btn btn--primary">Haunt</button>
   <button id="shrink" class="btn" disabled>Shrink</button>

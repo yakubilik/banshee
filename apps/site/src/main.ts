@@ -1,8 +1,8 @@
 import './dashboard.css';
 import { VERSION, shrink } from '@banshee/core';
 import type { Failure, FailureSource } from '@banshee/core';
-import { createHarness } from './dashboard/harness';
-import type { Step, InvariantSpec, RunOptions } from './dashboard/harness';
+import { createHarness, readPageInvariants } from './dashboard/harness';
+import type { Step, RunOptions } from './dashboard/harness';
 import { decodeRepro, download, formatSeed, parseSeed, reproUrl, toPlaywrightTest } from './dashboard/repro';
 import type { Repro } from './dashboard/repro';
 
@@ -10,6 +10,8 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getEl
 
 const seedInput = $<HTMLInputElement>('seed');
 const budgetInput = $<HTMLInputElement>('budget');
+const targetInput = $<HTMLInputElement>('target-url');
+const stageUrl = $('stage-url');
 const optConsole = $<HTMLInputElement>('opt-console');
 const optInvariant = $<HTMLInputElement>('opt-invariant');
 const hauntBtn = $<HTMLButtonElement>('haunt');
@@ -45,6 +47,7 @@ const params = {
   invariant: qp.get('invariant'),
   pace: qp.get('pace'),
   autohaunt: qp.get('autohaunt'),
+  target: qp.get('target'),
 };
 
 if (params.seed) seedInput.value = params.seed;
@@ -61,21 +64,52 @@ let shrunkFrom: number | undefined;
 let aborted = false;
 let busy = false;
 
-const TARGET_URL = '/haunted-house/';
-const INVARIANT: InvariantSpec = {
-  name: 'cart total ≥ 0',
-  check: (win) => {
-    const hh = (win as Window & { hauntedHouse?: { cartTotal(): number } }).hauntedHouse;
-    return hh ? hh.cartTotal() >= 0 : true;
-  },
-};
+const DEFAULT_TARGET = '/haunted-house/';
+let targetUrl = DEFAULT_TARGET;
+
+// The target runs in a same-origin iframe (the harness reaches into its window to
+// dispatch events, read invariants and catch errors), so only same-origin pages can
+// be haunted. Returns the path to load, or null after writing the error to the status line.
+function resolveTarget(raw: string): string | null {
+  const text = raw.trim();
+  if (text === '') return DEFAULT_TARGET;
+  let u: URL;
+  try {
+    u = new URL(text, location.origin);
+  } catch {
+    setPhase('failed', `Not a URL: ${text}`);
+    return null;
+  }
+  if (u.origin !== location.origin) {
+    setPhase('failed', `Banshee can only haunt pages on its own origin (${location.origin}): the target runs in a same-origin iframe. Serve your page from this origin, or run the dashboard from your app's dev server.`);
+    return null;
+  }
+  return u.pathname + u.search;
+}
+
+function setTarget(raw: string): boolean {
+  const resolved = resolveTarget(raw);
+  if (resolved === null) {
+    targetInput.value = raw;
+    targetInput.setAttribute('aria-invalid', 'true');
+    return false;
+  }
+  targetInput.removeAttribute('aria-invalid');
+  targetInput.value = resolved;
+  stageUrl.textContent = resolved;
+  if (resolved !== targetUrl) {
+    targetUrl = resolved;
+    target.src = resolved;
+  }
+  return true;
+}
 
 function runOptions(withGhost: boolean): RunOptions {
   const counted = new Set<FailureSource>(['error', 'unhandledrejection', 'invariant']);
   if (optConsole.checked) counted.add('console.error');
   const opts: RunOptions = {
-    url: TARGET_URL,
-    invariants: optInvariant.checked ? [INVARIANT] : [],
+    url: targetUrl,
+    pageInvariants: optInvariant.checked,
     countedSources: counted,
     pace: withGhost ? PACE : 0,
   };
@@ -151,12 +185,12 @@ function currentRepro(): Repro {
     trace: {
       version: 1,
       seed,
-      url: TARGET_URL,
+      url: targetUrl,
       actions: steps.map(s => s.action),
     },
     labels: steps.map(s => s.label),
     failure,
-    invariants: optInvariant.checked ? [INVARIANT.name] : [],
+    invariants: optInvariant.checked ? readPageInvariants(target.contentWindow).map(i => i.name) : [],
     consoleErrorCounts: optConsole.checked,
   };
   if (shrunkFrom !== undefined) {
@@ -222,6 +256,7 @@ function hideReproFlash(): void {
 
 hauntBtn.addEventListener('click', async (): Promise<void> => {
   if (busy) return;
+  if (!setTarget(targetInput.value)) return;
   busy = true;
   aborted = false;
 
@@ -238,7 +273,7 @@ hauntBtn.addEventListener('click', async (): Promise<void> => {
   renderRepro();
   shrinkCounter.textContent = '—';
   stage.classList.add('is-haunting');
-  setPhase('haunting', `Haunting ${TARGET_URL} with seed ${formatSeed(seed)}…`);
+  setPhase('haunting', `Haunting ${targetUrl} with seed ${formatSeed(seed)}…`);
   setButtons();
 
   const r = await harness.haunt(seed, budget, runOptions(true), () => aborted);
@@ -362,6 +397,12 @@ stopBtn.addEventListener('click', (): void => {
   aborted = true;
 });
 
+targetInput.addEventListener('change', (): void => {
+  if (setTarget(targetInput.value)) {
+    setPhase('idle', `Target ${targetUrl}. Pick a seed and press Haunt.`);
+  }
+});
+
 copyUrlBtn.addEventListener('click', async (): Promise<void> => {
   const url = reproUrl(currentRepro());
   reproUrlInput.value = url;
@@ -391,6 +432,7 @@ const loaded = decodeRepro(location.hash);
 if (loaded) {
   seed = loaded.trace.seed;
   seedInput.value = formatSeed(seed);
+  setTarget(loaded.trace.url ?? DEFAULT_TARGET);
   full = loaded.trace.actions.map((a, i) => ({
     action: a,
     label: loaded.labels[i] ?? a.selector,
@@ -398,7 +440,7 @@ if (loaded) {
   shrunk = null;
   shrunkFrom = loaded.shrunkFrom;
   failure = loaded.failure;
-  optInvariant.checked = (loaded.invariants ?? []).includes(INVARIANT.name);
+  optInvariant.checked = (loaded.invariants ?? []).length > 0;
   if (loaded.consoleErrorCounts !== undefined) optConsole.checked = loaded.consoleErrorCounts;
   renderRepro();
   if (failure) {
@@ -411,6 +453,7 @@ if (loaded) {
   setPhase('idle', `Loaded a ${full.length}-step repro from the URL. Press Replay.`);
 } else {
   setPhase('idle', 'Idle. Pick a seed and press Haunt.');
+  if (params.target !== null) setTarget(params.target);
 }
 
 setButtons();

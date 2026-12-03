@@ -113,6 +113,19 @@ body {
   outline: none;
 }
 
+#target-url {
+  width: 190px;
+}
+
+.field input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.toggle code {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+}
+
 .toggle {
   color: var(--muted);
   font-size: 0.85rem;

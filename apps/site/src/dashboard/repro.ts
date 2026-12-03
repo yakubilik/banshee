@@ -192,7 +192,14 @@ export function toPlaywrightTest(r: Repro, baseUrl: string): string {
 `;
 
   if (failure?.source === 'invariant') {
-    code += `  expect(await page.evaluate(() => (window as any).hauntedHouse?.cartTotal() ?? 0), ${JSON.stringify(failure.message)}).toBeGreaterThanOrEqual(0);\n`;
+    const name = JSON.stringify(failure.message);
+    code += `  // The page declares its invariants as window.bansheeInvariants: { name, fn }[]; Banshee saw this one fail.
+  expect(await page.evaluate((name) => {
+    const list = (window as any).bansheeInvariants as { name: string; fn: () => boolean }[] | undefined;
+    const inv = list?.find((i) => i.name === name);
+    return inv ? inv.fn() : true;
+  }, ${name}), ${name}).toBe(true);
+`;
   }
 
   code += '});\n';

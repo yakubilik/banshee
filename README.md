@@ -11,7 +11,7 @@ pnpm install
 pnpm dev          # or: pnpm --filter @banshee/site dev
 ```
 
-Open `/` for the dashboard (the target page is `/haunted-house/`, a small shop with four planted bugs), pick a seed, press **Haunt**. When the ghost screams, press **Shrink**, then **Replay**, **Copy repro URL** or **Export Playwright test**. Query parameters for scripted runs: `?seed=0xACE&budget=300&pace=0&autohaunt=1&invariant=1&console=0`.
+Open `/` for the dashboard (the default target is `/haunted-house/`, a small shop with four planted bugs), pick a seed, press **Haunt**. When the ghost screams, press **Shrink**, then **Replay**, **Copy repro URL** or **Export Playwright test**. Query parameters for scripted runs: `?seed=0xACE&budget=300&pace=0&autohaunt=1&invariant=1&console=0&target=/haunted-house/`. To haunt your own page, type its path into the **Target** field (or pass `?target=`): the page runs in a same-origin iframe, so serve it from the same origin as the dashboard (a second Vite input, or proxy the dashboard into your dev server); other origins are refused with a message in the status line.
 
 ```sh
 pnpm -r test      # 93 tests, including fast-check properties
@@ -28,7 +28,7 @@ pnpm -r build     # static site in apps/site/dist
 
 ## Invariants API
 
-Bugs that throw nothing need an invariant. In the dashboard, tick **Invariant: cart total ≥ 0** and haunt again: the shop's `TOMB20` coupon drives the total to `-3.10` with no exception, and Banshee stops there. Programmatically:
+Bugs that throw nothing need an invariant. A page declares them as `window.bansheeInvariants = [{ name, fn }]`; the Haunted House exposes `{ name: 'cart total ≥ 0', fn: () => cartTotal(state) >= 0 }`. In the dashboard, tick **Page invariants** and haunt again: the shop's `TOMB20` coupon drives the total to `-3.10` with no exception, and Banshee stops there. Expose the same array on your own page and every entry is checked after each action. Programmatically, with the core library:
 
 ```ts
 import { createDetector } from '@banshee/core';
