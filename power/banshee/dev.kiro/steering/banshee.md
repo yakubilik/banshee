@@ -1,6 +1,6 @@
 # Banshee conventions
 
-Banshee (MIT, https://github.com/yakupkeskin/banshee) is a browser-side monkey tester with QuickCheck-style shrinking. Keep these rules when you add it to an app or act on a repro.
+Banshee (MIT) is a browser-side monkey tester with QuickCheck-style shrinking. Keep these rules when you add it to an app or act on a repro.
 
 ## Adding Banshee to an app
 - The dashboard (`apps/site/index.html`) drives a target page in a same-origin `<iframe>`. The target is `TARGET_URL` in `apps/site/src/main.ts` (default `/haunted-house/`). To haunt your own page, serve it from the same origin as the dashboard and change `TARGET_URL`, or run the dashboard from your Vite dev server with the page as a second input.

@@ -375,12 +375,41 @@ body {
   margin: 6px 0 0.9rem;
 }
 
+.steps li .step__label {
+  display: block;
+}
+
 .steps li code {
   font-family: var(--mono);
   font-size: 0.72rem;
   color: var(--muted);
   display: block;
   word-break: break-all;
+}
+
+.steps li details.step__selector summary {
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  color: var(--muted);
+  list-style: none;
+  user-select: none;
+}
+
+.steps li details.step__selector summary::-webkit-details-marker {
+  display: none;
+}
+
+.steps li details.step__selector summary::before {
+  content: '▸ ';
+}
+
+.steps li details[open].step__selector summary::before {
+  content: '▾ ';
+}
+
+.steps li details.step__selector code {
+  margin-top: 2px;
 }
 
 .stack pre {

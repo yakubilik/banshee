@@ -179,10 +179,25 @@ function renderRepro(): void {
   for (let i = 0; i < steps.length; i++) {
     const s = steps[i]!;
     const li = document.createElement('li');
-    li.textContent = s.label;
-    const code = document.createElement('code');
-    code.textContent = `${s.action.kind} · ${s.action.selector}`;
-    li.appendChild(code);
+    const label = document.createElement('span');
+    label.className = 'step__label';
+    label.textContent = s.label;
+    li.appendChild(label);
+    if (s.action.selector.length <= 40) {
+      const code = document.createElement('code');
+      code.textContent = `${s.action.kind} · ${s.action.selector}`;
+      li.appendChild(code);
+    } else {
+      const details = document.createElement('details');
+      details.className = 'step__selector';
+      const summary = document.createElement('summary');
+      summary.textContent = `${s.action.kind} · selector`;
+      details.appendChild(summary);
+      const code = document.createElement('code');
+      code.textContent = s.action.selector;
+      details.appendChild(code);
+      li.appendChild(details);
+    }
     stepsList.appendChild(li);
   }
 
