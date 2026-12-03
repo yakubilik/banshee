@@ -60,5 +60,5 @@ Vite multi-page app: the dashboard at `/` (hero pitch, toolbar, iframe stage, sc
 
 ## Hooks
 
-- `.kiro/hooks/core-property-tests.json`: `PostToolUse` on `fs_write`; reads the hook JSON from stdin and runs the fast-check property suite when the written path is under `packages/core/src` or `packages/core/test`. Timeout 120 s.
+- `.kiro/hooks/core-property-tests.json`: `PostToolUse` on the file-writing tools (`fs_write`, `fs_append`, `str_replace`, `delete_file`); reads the hook JSON from stdin and runs the fast-check property suite when the written path is under `packages/core/src` or `packages/core/test`. Timeout 120 s.
 - `.kiro/hooks/stop-gate.json`: `Stop` hook; runs `pnpm -r typecheck` and the property suite at the end of every turn and reports a red gate to the agent. Timeout 60 s.

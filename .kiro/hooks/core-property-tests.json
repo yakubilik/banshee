@@ -1,11 +1,11 @@
 {
-  "description": "Run the fast-check property suite after every file Kiro writes under packages/core/src or packages/core/test, and stream the result back into its context",
+  "description": "Run the fast-check property suite after every file-writing tool call (fs_write, fs_append, str_replace, delete_file) whose path is under packages/core/src or packages/core/test, and stream the result back into Kiro's context",
   "version": "v1",
   "hooks": [
     {
       "name": "core-pbt-on-write",
       "trigger": "PostToolUse",
-      "matcher": "^(write|fs_write)$",
+      "matcher": "^(fs_write|fs_append|str_replace|delete_file)$",
       "action": {
         "type": "command",
         "command": "grep -qE '\"path\" *: *\"[^\"]*packages/core/(src|test)/[^\"]*\\.ts\"' || exit 0; cd packages/core && FC_NUM_RUNS=200 npx vitest run test/*.prop.test.ts --reporter=dot 2>&1 | tail -20"

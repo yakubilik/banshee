@@ -2,26 +2,26 @@
 
 ## Summary
 
-Typing "short" into a product quantity input causes `checkout()` to crash with `Cannot read properties of undefined (reading 'price')` at `state.ts:106:27`. The bug is a stale index bug: `applyCoupon` calculates `discountLineIndex` before filtering out cart lines with invalid quantities, leaving the index pointing to a removed element.
+Typing "short" into a product quantity input causes `checkout()` to crash with `Cannot read properties of undefined (reading 'price')` at `state.ts:140`. The bug is a stale index bug: `applyCoupon` calculates `discountLineIndex` before filtering out cart lines with invalid quantities, leaving the index pointing to a removed element.
 
 ## Steps resolved
 
 | Step | Selector | What it hits | Label mismatch |
 |------|----------|--------------|----------------|
-| 1 | `html > body > div > aside > div > div > div(2) > input(1)` | Quantity input in first cart line (love-potion product) | Label says "love-potion" but selector is correct for the qty input |
+| 1 | `html > body > div > aside > div > div > div(2) > input(1)` | Quantity input of the first cart line; on a fresh page that line is the Black Candle (the initial cart) | Label said "love-potion": at step 70 of the original run that line held the Love Potion. Labels are recorded during the run; the selector is the truth |
 | 2 | `#apply` | Apply button | Matches |
 | 3 | `#checkout` | Checkout button | Matches |
 
-**Note**: The selector in step 1 points to an `<input type="number" class="qty">` inside the cart lines container, which is the product quantity input—not the coupon dropdown. The label "Type 'short' into input (love-potion)" correctly identifies the product context but is misleading since this is the quantity field, not a text input.
+**Note**: The selector in step 1 points to an `<input type="number" class="qty">` inside the cart lines container: the quantity input of the first cart line, not the coupon dropdown. The label `Type "short" into input (love-potion)` was recorded during the original 70-step run, when that line held the Love Potion; on a fresh page the first line is the Black Candle, so the shrunk 3-step repro types into the Black Candle quantity. (The dashboard now relabels after Shrink, so a fresh export reads `(black-candle)`.)
 
 ## Mechanism
 
-1. **Step 1 (type "short")**: `handleBagInput` → `updateQuantity(state, productId, "short")` sets `line.qty = Number("short")` = `NaN` (state.ts:124).
+1. **Step 1 (type "short")**: `handleBagInput` → `updateQuantity(state, productId, "short")` sets `line.qty = Number("short")` = `NaN` (state.ts:132).
 2. **Step 2 (apply)**: `handleBagClick` → `applyCoupon(state, "short")`. Inside `applyCoupon`:
    - `state.discountLineIndex = index` is calculated (e.g., 0 for first cart line)
    - `state.cart = state.cart.filter(l => l.qty >= 1)` filters out the line where `NaN >= 1` is false
    - The cart now has one fewer element, but `state.discountLineIndex` remains 0
-3. **Step 3 (checkout)**: `checkout(state)` at state.ts:103–110:
+3. **Step 3 (checkout)**: `checkout(state)` at state.ts:136–141:
    ```typescript
    const featured = state.cart[state.discountLineIndex];  // undefined if index out of bounds
    const product = PRODUCTS.find(p => p.id === featured?.productId) as Product;  // finds undefined product
@@ -78,11 +78,11 @@ The existing Playwright repro must stay green after the fix:
 
 ```typescript
 // From repro: type "short" then click Apply then Checkout
-await page.locator('...input...').fill('short'); // qty input
+await bansheeType(page, '...input...', 'short'); // qty input; the export's helper sets the value and dispatches input + change
 await page.locator('#apply').click();
 await page.locator('#checkout').click(); // must not throw
 ```
 
 ## Confidence
 
-Verified: source files (main.ts, state.ts lines 56–80, checkout line 103–110). Could not verify: exact HTML structure of the page during the original run (no DOM snapshot in repro).
+Verified: source files (main.ts; state.ts: applyCoupon 51–79, updateQuantity 127–134, checkout 136–155; line numbers corrected after review).

@@ -3,6 +3,7 @@
   "private": true,
   "packageManager": "pnpm@12",
   "scripts": {
+    "dev": "pnpm --filter @banshee/site dev",
     "test": "pnpm -r test",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck"
