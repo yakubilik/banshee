@@ -43,7 +43,7 @@ An invariant failure is a `Failure` with `source: 'invariant'`; repro URLs carry
 
 ## Playwright export
 
-**Export Playwright test** writes one `page.locator(selector).click() / .fill(text) / .selectOption({ index }) / .press(key)` line per step, with the label as a comment, and asserts that no `pageerror` or `console.error` happened (plus the invariant, when one failed). Drop the file into your test directory; it stays red until the bug is fixed, then green with the same seed.
+**Export Playwright test** writes one line per step — `page.locator(selector).click()`, `bansheeType(page, selector, text)`, `.selectOption({ index })` or `.press(key)` — with the label as a comment, and asserts that no `pageerror` or `console.error` happened (plus the invariant, when one failed). `bansheeType` is a ten-line helper emitted into the file: it sets the value through the element's prototype setter and dispatches `input` and `change`, the same recipe the dispatcher uses, because Playwright's `fill()` refuses text like `"short"` on an `<input type="number">` and that is exactly what the monkey typed. Drop the file into your test directory; it stays red until the bug is fixed, then green with the same seed.
 
 ## Prior art and what is new here
 

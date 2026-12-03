@@ -26,6 +26,6 @@ Banshee (MIT) is a browser-side monkey tester with QuickCheck-style shrinking. K
 - Labels are recorded during the original run and may be stale after shrinking; the selector is authoritative.
 
 ## Turning a repro into a regression test
-- The dashboard's "Export Playwright test" produces one `page.locator(selector).click()/fill()/selectOption()/press()` line per step and asserts that no page error or `console.error` occurred; for invariant failures it also asserts the invariant.
+- The dashboard's "Export Playwright test" produces one `page.locator(selector).click()/selectOption()/press()` or `bansheeType(page, selector, text)` (a helper emitted into the file that sets the value via the prototype setter and dispatches input + change, because Playwright's fill() rejects non-numeric text on number inputs) line per step and asserts that no page error or `console.error` occurred; for invariant failures it also asserts the invariant.
 - Put the file under the app's Playwright test directory, keep the generated comment lines (seed, step count, observed failure), and keep the test red until the fix lands.
 - Do not "fix" a repro by editing the trace; fix the app, then re-run the same seed.
