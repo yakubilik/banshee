@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Haunted House</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/src/haunted-house/styles.css">
+</head>
+<body>
+  <header>
+    <a href="/" data-banshee-ignore class="back-link">← Banshee</a>
+    <h1>The Haunted House</h1>
+    <p class="tagline">Potions, candles and things that should stay buried.</p>
+  </header>
+  <div class="container">
+    <section id="products">
+      <!-- Products will be rendered here -->
+    </section>
+    <aside id="bag">
+      <h2>Your Bag</h2>
+      <div class="cart-lines">
+        <!-- Cart lines will be rendered here -->
+      </div>
+      <div class="coupon-section">
+        <label for="coupon">Coupon Code</label>
+        <select id="coupon">
+          <option value="">No coupon</option>
+          <option value="BOO10">BOO10 — 10% off</option>
+          <option value="TOMB20">TOMB20 — €20 off</option>
+          <option value="FREESHIP">FREESHIP — free shipping</option>
+        </select>
+      </div>
+      <div class="totals-section">
+        <div class="totals-row">
+          <span>Subtotal</span>
+          <span class="amount" id="subtotal">€0.00</span>
+        </div>
+        <div class="totals-row">
+          <span>Discount</span>
+          <span class="amount" id="discount">€0.00</span>
+        </div>
+        <div class="totals-row">
+          <span>Shipping</span>
+          <span class="amount" id="shipping">€4.90</span>
+        </div>
+        <div class="totals-row total">
+          <span>Total</span>
+          <span class="amount" id="total">€0.00</span>
+        </div>
+      </div>
+      <div class="actions-section">
+        <button id="apply" class="apply">Apply</button>
+        <button id="checkout" class="checkout">Checkout</button>
+        <button id="reset" data-banshee-ignore>Reset</button>
+      </div>
+      <p id="message"></p>
+    </aside>
+  </div>
+  <footer>
+    A demo shop for Banshee. Four things in here are haunted.
+  </footer>
+  <script type="module" src="/src/haunted-house/main.ts"></script>
+</body>
+</html>
