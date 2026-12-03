@@ -10,6 +10,23 @@
  * - shrinker: ddmin‑style trace minimizer
  * - harness: the UI overlay (ghost cursor, progress bar, error log)
  */
+export { VERSION } from './version';
 export { shrink } from './shrinker';
 export type { Oracle, ShrinkOptions, ShrinkProgress, ShrinkResult } from './shrinker';
-export const VERSION = '0.1.0';
+
+// PRNG
+export type { Prng } from './prng';
+export { createPrng, EVIL_STRINGS, REALISTIC_STRINGS } from './prng';
+
+// Targets
+export type { Target, TargetOptions } from './targets';
+export { collectTargets, selectorFor } from './targets';
+
+// Generator
+export type { Action, Trace } from './trace';
+export type { GeneratorOptions } from './generator';
+export { generateAction, generateActions, getTargetsList } from './generator';
+
+// Dispatcher
+export type { DispatchOptions } from './dispatcher';
+export { dispatch, settle } from './dispatcher';
