@@ -291,9 +291,27 @@ shrinkBtn.addEventListener('click', async (): Promise<void> => {
   if (!result.reproduced) {
     setPhase('failed', 'The full trace did not reproduce on replay; nothing to shrink.');
   } else {
-    shrunk = [...result.actions];
+    // One confirming replay of the shrunk trace, without the ghost: labels are
+    // recomputed from the elements the selectors resolve to on a fresh page
+    // (labels recorded during the long run can be stale after shrinking), and
+    // the failure's step index becomes relative to the shrunk trace.
+    status.textContent = `Confirming ${result.actions.length} steps…`;
+    const confirm = await harness.replayVisible(
+      result.actions.map(s => s.action),
+      result.actions.map(s => s.label),
+      opts,
+      () => aborted,
+    );
+    shrunk = result.actions.map((s, i) => ({
+      action: s.action,
+      label: confirm.steps[i]?.label ?? s.label,
+    }));
     shrunkFrom = n;
-    setPhase('done', `Shrunk ${n} → ${shrunk.length} steps in ${result.oracleCalls} replays.`);
+    if (confirm.failure) {
+      failure = confirm.failure;
+      showFailure(failure, shrunk.length);
+    }
+    setPhase('done', `Shrunk ${n} → ${shrunk.length} steps in ${result.oracleCalls + 1} replays.`);
   }
 
   busy = false;
