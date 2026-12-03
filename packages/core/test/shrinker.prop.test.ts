@@ -73,7 +73,7 @@ describe('shrinker property tests', () => {
 
           // Idempotence: shrinking the result again yields the same sequence
           const result2 = await shrink(result1.actions, oracle);
-          return arraysEqual(result1.actions, result2.actions);
+          return arraysEqual(result1.actions, result2.actions) && result1.actions.length === required.length;
         }
       );
       await fc.assert(prop, { numRuns: NUM_RUNS });

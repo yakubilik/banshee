@@ -1,5 +1,4 @@
 // @vitest-environment node
-// @ts-nocheck
 import { describe, expect, test } from 'vitest';
 import { shrink } from '../src/shrinker';
 
@@ -59,7 +58,7 @@ describe('shrinker unit tests', () => {
     });
     expect(result.reproduced).toBe(true);
     expect(progress.length ?? 0).toBeGreaterThan(0);
-    expect(progress[0].phase).toBe('reproduce');
+    expect(progress[0]!.phase).toBe('reproduce');
     const length = progress.length;
     expect(length).toBeGreaterThan(0);
     expect(progress.map((p) => p.tested)).toEqual(
@@ -69,17 +68,11 @@ describe('shrinker unit tests', () => {
 
   test('order preservation on shuffled input', async () => {
     const input = [5, 1, 4, 2, 3];
-    const required = new Set([4, 2]);
-    const oracle = async (candidate: readonly number[]) => {
-      const len = candidate.length as number;
-      if (len < 2) return false;
-      const last = candidate[len - 1] as number;
-      return required.has(candidate[0]) && required.has(last);
-    };
+    const oracle = async (candidate: readonly number[]) =>
+      candidate.includes(4) && candidate.includes(2);
     const result = await shrink(input, oracle);
-    // Result should preserve order from input and contain both 4 and 2
-    expect(result.actions.length).toBeGreaterThanOrEqual(2);
-    expect(result.actions).toEqual(expect.arrayContaining([4, 2]));
+    expect(result.reproduced).toBe(true);
+    expect(result.actions).toEqual([4, 2]);
   });
 
   test('non-monotone oracle (even length succeeds)', async () => {
