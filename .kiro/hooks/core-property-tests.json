@@ -1,0 +1,26 @@
+{
+  "description": "Auto-run fast-check property tests when core source files change",
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "core-pbt-on-save",
+      "trigger": "PostFileSave",
+      "matcher": "packages/core/src/**/*.ts",
+      "action": {
+        "type": "command",
+        "command": "cd packages/core && FC_NUM_RUNS=200 npx vitest run test/*.prop.test.ts --reporter=dot 2>&1 | tail -20"
+      },
+      "timeout": 120000
+    },
+    {
+      "name": "core-pbt-on-write",
+      "trigger": "PostToolUse",
+      "matcher": "write|fs_write|edit|str_replace|create",
+      "action": {
+        "type": "command",
+        "command": "cd packages/core && FC_NUM_RUNS=200 npx vitest run test/*.prop.test.ts --reporter=dot 2>&1 | tail -20"
+      },
+      "timeout": 120000
+    }
+  ]
+}

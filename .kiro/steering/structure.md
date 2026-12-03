@@ -62,3 +62,8 @@ Node CLI that uses Playwright to run Banshee against a target URL, collect trace
 - Property tests: `*.prop.test.ts` for fast‑check suites.
 - Use `// @vitest-environment jsdom` at the top of files that need DOM.
 - Test files import from `../src`. No relative imports from `src` to `test`.
+
+## Hooks
+
+- `.kiro/hooks/core-property-tests.json`: Auto-runs fast-check property tests when core source files change (triggered on save and writes).
+- `.kiro/hooks/dogfood-haunt.json`: Placeholder for dogfooding hook that will run Banshee against the Haunted House dashboard.

@@ -1,0 +1,15 @@
+{
+  "description": "Placeholder for dogfooding hook: run banshee against the Haunted House dashboard",
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "dogfood-haunt-dashboard",
+      "trigger": "Stop",
+      "action": {
+        "type": "command",
+        "command": "echo 'TODO(dogfood): build apps/site, start vite preview, run banshee against the dashboard for 15s and fail on any non-planted failure'"
+      },
+      "timeout": 30000
+    }
+  ]
+}

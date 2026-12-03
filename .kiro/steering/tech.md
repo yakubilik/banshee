@@ -34,6 +34,7 @@
 - Property tests (fast‑check) must run with `numRuns >= 200`.
 - On failure, the seed must be printed. (fast‑check does this by default; do not swallow it.)
 - Unit tests must be deterministic—no `Math.random()` without a seeded PRNG.
+- Property tests read the `FC_NUM_RUNS` environment variable (default `200`) for `fc.assert` `numRuns` so hooks can scale them.
 
 ### 5. Honest prior‑art statement
 The README must contain a paragraph naming **gremlins.js**, **Quickstrom** and **chaosbringer** and plainly stating Banshee's delta (in‑browser, visual ghost cursor, invariants API, shareable repro URL, Playwright export). Do not claim originality where it's not due.
