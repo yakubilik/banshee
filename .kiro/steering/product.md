@@ -22,4 +22,9 @@ Front-end developers without dedicated QA teams, who want to catch bugs before u
 
 ## Demo Shape
 
-The initial demo will be a "Haunted House" playground—a toy web app with 4 planted bugs (e.g., a button that disappears after the third click, an input that accepts only numbers but crashes on `"1e309"`, a select that mis‑aligns its options, a race condition in a simulated fetch). The dashboard will show a live iframe harness running the generator, a real‑time error log, and finally the shrunk repro with a one‑click "Copy as Playwright test" button.
+The demo target is the Haunted House (`/haunted-house/`), a small shop with four planted bugs, documented in `apps/site/haunted-house/BUGS.md`:
+
+- **(a)** type a non-numeric or negative quantity, press Apply, press Checkout: `TypeError: Cannot read properties of undefined (reading 'price')`. `applyCoupon` computes `discountLineIndex` before it filters invalid lines out of the cart, so `checkout` indexes past the end.
+- **(b)** select the `TOMB20` coupon (flat €20 off) with a €12 cart and press Apply: the total becomes `-3.10` with no exception. Only the "cart total ≥ 0" invariant catches it.
+- **(c)** apply a coupon, remove a product that was in the cart when it was applied, then change another quantity: `TypeError: Cannot read properties of undefined (reading 'qty')` (stale coupon baseline).
+- **(d)** add the Cursed Doll (stock 1) twice: a `console.error` about the stock, and the line stays.

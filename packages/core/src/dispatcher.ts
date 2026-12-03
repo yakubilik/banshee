@@ -1,10 +1,6 @@
 import type { Action } from './trace';
 
-export interface DispatchOptions {
-  allowSubmit?: boolean;
-}
-
-export async function dispatch(action: Action, doc: Document, opts?: DispatchOptions): Promise<boolean> {
+export async function dispatch(action: Action, doc: Document): Promise<boolean> {
   const el = doc.querySelector(action.selector);
   if (!el) {
     return false;

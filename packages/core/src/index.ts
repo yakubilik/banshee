@@ -1,14 +1,8 @@
 /**
- * @banshee/core - Browser-side monkey tester
- * 
- * Exports:
- * - prng: seeded pseudo‑random number generator
- * - generator: produces random DOM actions given a seed and DOM constraints
- * - dispatcher: executes actions on real DOM
- * - detector: hooks into window.onerror, unhandledrejection, console.error and user invariants
- * - trace: serializable action trace (JSON‑compatible)
- * - shrinker: ddmin‑style trace minimizer
- * - harness: the UI overlay (ghost cursor, progress bar, error log)
+ * @banshee/core: browser-side monkey tester with QuickCheck-style shrinking.
+ * Zero runtime dependencies. Modules: prng, targets, generator, dispatcher,
+ * trace, detector, replay, shrinker. The iframe harness and the ghost cursor
+ * live in apps/site, not here.
  */
 export { VERSION } from './version';
 export { shrink } from './shrinker';
@@ -28,7 +22,6 @@ export type { GeneratorOptions } from './generator';
 export { generateAction, generateActions, getTargetsList } from './generator';
 
 // Dispatcher
-export type { DispatchOptions } from './dispatcher';
 export { dispatch, settle } from './dispatcher';
 
 // Trace
